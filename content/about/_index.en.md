@@ -119,14 +119,14 @@ Before that, at a peer-to-peer lending platform with KRW 2.5 trillion in cumulat
   - Later, ERROR log alerts also fired on failures that had already recovered through retries
 - **[Key Contributions]**
   - Proposed adopting monitoring, compared ELK and Datadog, and built the [**Grafana stack (Loki, Tempo, Prometheus)**]({{< relref "/blog/infrastructure/building-a-monitoring-system" >}}); logs, metrics, and traces are collected with the OpenTelemetry Java Agent and a Collector sidecar
-  - Alerts on service down, ERROR logs, latency, and resource usage go to our messenger with Runbook links
+  - Alerts on service down, ERROR logs, latency, and resource usage go to our messenger with links to the log view
   - Defined a user-facing availability SLI (share of non-5xx responses) and an SLO (99.9%)
   - Switched HTTP request metrics, which captured only one pod's values through Ingress scraping, to per-pod OTLP push, and built [**error budget and burn rate dashboards**]({{< relref "/blog/infrastructure/from-observability-to-reliability-slo-error-budget" >}})
-  - Built a routine that masks production ERROR logs and slow queries, has Claude Code analyze the cause (no tokens or DB write access), and files the results as GitHub issues
+  - Set up an in-cluster local LLM that finds where errors originate without sending production logs to an external AI service (GPU nodes run only when needed via Karpenter), with remediation running only after approval
 - **[Results]**
   - **Outage detection time cut from hours to minutes**
   - Error budget tracked against the availability SLO (99.9%)
-- **Tech**: `Grafana`, `Prometheus`, `Loki`, `Tempo`, `OpenTelemetry`, `Claude Code`
+- **Tech**: `Grafana`, `Prometheus`, `Loki`, `Tempo`, `OpenTelemetry`, `vLLM`, `OpenCode`, `Karpenter`
 {{% /details %}}
 
 - #### **MSA Migration and Re-consolidation into a Modular Monolith**
@@ -244,7 +244,7 @@ Before that, at a peer-to-peer lending platform with KRW 2.5 trillion in cumulat
   - Introduced PR-based code review and [**Git Flow**]({{< relref "/blog/culture/git-flow-introduction" >}}) to a team that had been merging straight into the dev branch, with priority labels (P1–P5) on review comments
 - **[Results]**
   - **Average ticket lead time 4 → 2 weeks** (to ticket completion)
-  - No mismatches against legacy results; the data corruption from concurrent calls did not recur after consolidation
+  - No mismatches against the legacy stored-procedure results; the data corruption from concurrent calls did not recur after the settlement servers were consolidated
 - **Tech**: `Java`, `Spring Boot`, `JPA`, `MySQL`, `Redisson`
 {{% /details %}}
 

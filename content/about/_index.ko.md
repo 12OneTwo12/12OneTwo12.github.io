@@ -119,14 +119,14 @@ jji042842@gmail.com · [GitHub](https://github.com/12OneTwo12) · [Blog](https:/
   - 도입 뒤에는 ERROR 로그 알림이 재시도로 복구된 실패에도 울렸음
 - **[주요 기여]**
   - 모니터링 도입을 제안하고, ELK·Datadog과 비교한 뒤 [**Grafana 스택(Loki·Tempo·Prometheus)**]({{< relref "/blog/infrastructure/building-a-monitoring-system" >}})을 구축. OpenTelemetry Java Agent와 Collector Sidecar로 로그·메트릭·트레이스를 수집
-  - 서비스 다운·ERROR 로그·응답 지연·리소스 사용량 기준 알림에 Runbook 링크를 붙여 메신저로 전송
+  - 서비스 다운·ERROR 로그·응답 지연·리소스 사용량 기준 알림에 로그 화면 링크를 붙여 메신저로 전송
   - 사용자 기준 가용성 SLI(5xx가 아닌 응답 비율)와 SLO(99.9%)를 정의
   - Ingress 스크랩으로 파드 하나의 값만 잡히던 HTTP 요청 메트릭을 파드별 OTLP push로 바꾸고 [**Error Budget·Burn Rate 대시보드**]({{< relref "/blog/infrastructure/from-observability-to-reliability-slo-error-budget" >}}) 구축
-  - 운영 ERROR 로그와 느린 쿼리를 마스킹해 Claude Code에 원인 분석을 맡기고(토큰·DB 쓰기 권한 없음), 결과를 GitHub 이슈로 올리는 루틴 구축
+  - 운영 로그를 외부 AI 서비스로 보내지 않게 로컬 LLM이 에러 원인 위치를 찾고(GPU는 Karpenter로 필요할 때만), 조치는 승인해야 실행되게 구성
 - **[성과]**
   - **장애 감지 시간을 수 시간에서 수 분으로 단축**
   - 가용성 SLO(99.9%) 기준으로 Error Budget 추적
-- **기술**: `Grafana`, `Prometheus`, `Loki`, `Tempo`, `OpenTelemetry`, `Claude Code`
+- **기술**: `Grafana`, `Prometheus`, `Loki`, `Tempo`, `OpenTelemetry`, `vLLM`, `OpenCode`, `Karpenter`
 {{% /details %}}
 
 - #### **MSA 전환과 모듈러 모놀리식 재전환**
@@ -244,7 +244,7 @@ jji042842@gmail.com · [GitHub](https://github.com/12OneTwo12) · [Blog](https:/
   - PR 없이 dev 브랜치에 직접 병합하던 팀에 PR 기반 코드 리뷰와 [**Git Flow**]({{< relref "/blog/culture/git-flow-introduction" >}})를 제안해 도입, 리뷰 의견에는 P1~P5 중요도 표시
 - **[성과]**
   - **요구사항 반영 기간 평균 4주→2주**(티켓 완료 기준)
-  - 기존 결과와 대조해 불일치 없음, 동시 호출 시 정산 데이터가 오염되던 문제는 서버 통합 뒤 재발 없음
+  - 기존 프로시저 결과와 대조해 불일치 없음, 동시 호출 시 정산 데이터가 오염되던 문제는 정산 서버 통합 뒤 재발 없음
 - **기술**: `Java`, `Spring Boot`, `JPA`, `MySQL`, `Redisson`
 {{% /details %}}
 
