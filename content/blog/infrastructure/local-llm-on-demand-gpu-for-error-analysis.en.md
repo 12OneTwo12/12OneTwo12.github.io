@@ -162,7 +162,7 @@ sequenceDiagram
     KP->>N: Reclaim node
 ```
 
-The investigation job that does the analysis scales the GPU up and down itself. It raises vLLM's replicas to 1 only when there is a new error, and lowers it back to 0 when the analysis is done, even if an exception occurs midway. So that the scheduled run and an alarm-triggered run don't overlap and scale the GPU down under each other, the investigation job takes a lock so only one runs at a time. The investigation job's service account only has permission to read the vLLM Deployment and change its replicas, and to read the state of production pods.
+The investigation job that does the analysis scales the GPU up and down itself. It raises vLLM's replicas to 1 only when there is a new error, and lowers it back to 0 when the analysis is done, even if an exception occurs midway. So that runs don't overlap, only one investigation job runs at a time. The investigation job's service account only has permission to read the vLLM Deployment and change its replicas, and to read the state of production pods.
 
 When a node has been empty for 5 minutes after the pod goes away, Karpenter reclaims it. This is slack so that when errors to analyze come in back to back, they are handled on the same node instead of launching a new one. We capped the NodePool at one GPU so that even if something goes wrong, multiple GPU nodes won't come up.
 
@@ -178,7 +178,7 @@ When we looked up prices to use GPU spot, there was no g5 or g6 spot at all in t
 
 GPU nodes don't exchange data directly with the DB, so there was little reason to keep them in the same AZ. We added an AZ where spot prices were listed to the subnets GPU nodes can launch in, and configured it to pick spot first and fall back to on-demand.
 
-At first, the account's GPU spot quota was 0, so we couldn't get spot at all; Karpenter immediately fell back to on-demand, and within 60 seconds `nvidia-smi` checked out fine. After we raised the quota, nodes mostly came up as spot, and even on a day when we got a "no spot capacity" response, it switched to on-demand in a little over 10 seconds and the analysis carried on. For both spot and on-demand, nodes became Ready in under a minute.
+In practice, nodes mostly came up as spot, and even on a day when we got a "no spot capacity" response, it switched to on-demand in a little over 10 seconds and the analysis carried on. For both spot and on-demand, nodes became Ready in under a minute.
 
 ![Karpenter logs: node creation fails due to insufficient spot capacity, and 11 seconds later an on-demand g6e.xlarge is launched instead](https://www.dropbox.com/scl/fi/0ye01jm55eqvgzdg26g5c/local-llm-karpenter-spot-fallback.png?rlkey=42536k5fljb9r6nml00n8sknq&raw=1)
 
@@ -247,7 +247,7 @@ Even so, the longest remaining stage was still pulling the image. If we pull the
 
 After switching to the 48GB GPU and the FP8 model, it took about 5 minutes from an empty state until ready. The weights had grown to 31GB, and vLLM downloaded them fresh from Hugging Face every time it started.
 
-After a day of repeated testing with this setup, we got an AWS cost anomaly detection alert. That day's cost was twice the usual, and most of the increase was NAT gateway processing charges. GPU nodes sit in a private subnet, so every 31GB download went through NAT. The NAT charge alone was about $1.8 per startup, more than the GPU charge for one run.
+After a day of repeated testing with this setup, we got an AWS cost anomaly detection alert. Most of the increase turned out to be NAT gateway processing charges. GPU nodes sit in a private subnet, so every 31GB download went through NAT. The NAT charge alone was about $1.8 per startup, more than the GPU charge for one run.
 
 ![Daily NAT gateway processing charges: under $1 normally, jumping to $36.4 on the testing day, and back under $1 after the weight snapshot](https://www.dropbox.com/scl/fi/p0trbag7downelb3njz7f/local-llm-nat-cost-daily.png?rlkey=egvpv3820bqfqjd5nrmpxhuce&raw=1)
 
@@ -255,7 +255,7 @@ After a day of repeated testing with this setup, we got an AWS cost anomaly dete
 
 Since we were already putting the image in a snapshot, we put a pinned version of the weights in the snapshot the same way, and changed vLLM to read the weights on the node and not download anything from outside (`HF_HUB_OFFLINE=1`). **After that, no data went through NAT at startup.**
 
-Startup time, however, did not drop as much as we expected. Right after the change, the weights were read at about 300MB per second and startup took 294 seconds, about the same as before, but later the early-morning routine took more than 15 minutes on some days with the same setup. When we brought it up again and looked at each stage, it took almost 4 minutes just from the container starting until vLLM printed its first log, and the weights still hadn't finished loading after 10 minutes. During that time, the data volume was actually read at a few MB to a little over 10MB per second, unlike the 600MB/s throughput we had configured.
+Startup time, however, did not drop as much as we expected. Breaking it down, on some days the data volume created from the snapshot was first read at only a few MB to a little over 10MB per second, despite the 600MB/s throughput we had configured.
 
 ![Actual read speed of the data volume created from the snapshot, staying at 1–16MB/s per-minute averages](https://www.dropbox.com/scl/fi/pvmr2whjt9be7rhs0mscw/local-llm-ebs-first-read.png?rlkey=p5a85f9z1ilu7rp00sddx5u4b&raw=1)
 
@@ -428,8 +428,6 @@ Logs include values sent by users, so a sentence in a log could read to the mode
 
 Facts that are needed every time, such as which deployment was running when the error first occurred, how many minutes after that deployment the error started, whether the file the stack points to changed in that deployment, and the state of the pod where the error occurred, are still queried first by a script and passed in as input. These are values you get right away by querying, so there was no reason to leave them to the model. They are also written separately in the issue as "queried by script," so they don't get mixed up with what the model wrote. The query tools are for when there is more to look at on top of that.
 
-The comparison earlier is from when only the repository-reading tools existed. We haven't yet measured whether the model gets more errors without a stack trace right now that it uses the query tools.
-
 We moved this routine, which used to run outside the cluster, to a CronJob in the production cluster. Querying the logs, masking them, and having the model read them all happen inside the cluster. Issues contain what the model wrote along with masked exception messages and stack traces, and for performance issues, queries with values stripped plus table statistics and execution plans. Results the model queries are also masked before reaching the model, so the values that end up in issues stay within that scope, and since a person needs this information to follow up, we accepted this much.
 
 ## From Alarm to Action
@@ -444,7 +442,7 @@ We were already receiving Grafana alarms in Slack, so we also sent the same alar
 
 *The thread of an alarm that actually fired in production. Service and class names and links have been changed.*
 
-This was an error we hadn't seen before. Twenty seconds after the alarm fired, the job found what to analyze, and after the roughly 5 minutes it takes to bring up the GPU node, **it took 6m6s from the alarm to the result reply.** This was recorded when the weights were still being downloaded from Hugging Face. If the alarm is for an error already analyzed in the last 24 hours, the job doesn't bring up the model and replies with the reason within 13 seconds. Even if an alarm fires repeatedly at short intervals, the GPU only comes up for new errors.
+This was an error we hadn't seen before. Twenty seconds after the alarm fired, the job found what to analyze, and after the roughly 5 minutes it takes to bring up the GPU node, **it took 6m6s from the alarm to the result reply.** If the alarm is for an error already analyzed in the last 24 hours, the job doesn't bring up the model and replies with the reason within 13 seconds. Even if an alarm fires repeatedly at short intervals, the GPU only comes up for new errors.
 
 ### Splitting Into Three Roles
 
@@ -465,7 +463,7 @@ The model isn't involved in action proposals either. Since the local model's fix
 | Pod restart | Deployment rollout restart | The error (including Caused by) says the connection pool, JVM memory, or threads ran out |
 | Roll back to the previous deployment | Revert the image tag in the manifest repository to the previous deployment and ArgoCD Sync | The error started within 60 minutes of a deployment, the file the stack points to changed in that deployment, and no other deployment followed |
 
-We first set the restart condition to "the pod was OOMKilled or restarted several times," then changed it. Pods like that are already being brought back up by kubelet, so there was no reason for a person to approve a restart. A restart actually helps when the process is still alive and logging errors but has run out of resources and can't handle requests, so we made the error messages that indicate that state the condition. Still, if the connection pool ran out because of the DB, a restart won't fix it, so the proposal is just a candidate and the approver decides after looking at the issue.
+We only propose a restart when the process is still alive but has run out of connection pool or memory and can't handle requests. A pod that was already killed, like one that was OOMKilled, gets brought back up by kubelet on its own, so there was no reason for a person to approve a restart. So we made the resource-exhaustion error messages logged while the process is still alive the condition. Still, if the connection pool ran out because of the DB, a restart won't fix it, so the proposal is just a candidate and the approver decides after looking at the issue.
 
 We separated the side that creates proposals from the side that executes them. The investigation job attaches an HMAC signature to the proposal and puts it on a Slack button, and when the button is pressed, the receiver passes its contents as-is to the executor. Because the receiver has no signing key, if someone alters or fabricates the contents along the way, it gets caught when the executor checks the signature. Besides the signature, the executor checks the expiry time and whether the action name is on the list once more, and never executes the same request twice. We received button responses through Socket Mode, where the receiver opens the connection to Slack first, so we didn't need to expose an address to the outside.
 
