@@ -17,8 +17,6 @@ There were various realistic constraints blocking ideals like deadlines, team pr
 
 Especially at the point of **"naming"**, I sometimes felt a gap between ideals and reality. **"Names that reveal intent"** emphasized in Clean Code are obviously important, but there were moments when I had to compromise with ideals.
 
----
-
 ### Ideals of Clean Code
 
 One of the most impressive things while learning Clean Code was **"names that reveal intent"**. I think the principle that you should be able to tell what a class or function does just by looking at its name greatly improves code readability.

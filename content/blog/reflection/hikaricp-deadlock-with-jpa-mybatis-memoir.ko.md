@@ -17,8 +17,6 @@ JPA와 MyBatis를 혼용한 코드에서 HikariCP Deadlock 문제가 발생했�
 
 해결 과정에서 JPA, HikariCP, 그리고 영속성 컨텍스트의 동작 원리를 깊이 이해할 수 있었던 이 경험을 정리해보았습니다.
 
----
-
 ## 문제와의 첫 만남: 예상 밖의 Deadlock
 
 ### 📌 Slack 알림으로 시작된 문제

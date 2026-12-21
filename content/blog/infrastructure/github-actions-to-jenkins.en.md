@@ -17,8 +17,6 @@ This is the story of trial and error we experienced while improving our CI/CD pi
 
 I'd like to share our journey from starting with GitHub Actions, through Self-hosted Runners, to finally settling on Jenkins on Kubernetes.
 
----
-
 ## Beginning: Starting with GitHub Actions
 
 Our company is a proptech startup. We built our backend with MSA (Microservices Architecture), initially starting with about 5-6 services. We were already using **GitHub Actions** for CI/CD.

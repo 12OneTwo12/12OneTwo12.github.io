@@ -9,8 +9,6 @@ date: '2024-03-15'
 
 이번에 회사에서 직면했던 Querydsl StackOverflow에 관한 내용을 공유하고자 글을 남깁니다.
 
----
-
 ## 문제 발생
 
 ![Slack 메시지](https://velog.velcdn.com/images/12onetwo12/post/c0d01332-d81a-4671-8d23-e08ec17593d2/image.png)

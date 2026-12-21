@@ -30,8 +30,6 @@ Along the way, we **attached a model we run inside the cluster ourselves (a loca
 
 I'll cover what we were trying to protect, what we accepted in exchange, and how we made up for the weaknesses of a model we run ourselves.
 
----
-
 ## How We Came to Hand Error Analysis to AI
 
 Our team is small. When an ERROR log alert came in, a few people had to take turns reading the logs, following traces, and finding the cause in the code. Since early this year, we had been trying to hand this repetitive work to AI.
@@ -102,11 +100,21 @@ vLLM, which we used for serving, is an open-source server with an OpenAI-compati
 
 We had looked at a local model before and dropped the idea. The reason was the cost of keeping a GPU server running: an on-demand g5.xlarge in the Seoul region alone costs about $900 a month.
 
-Looking at it again, this work did not need the model to be up all the time. It is not a service where users wait for an answer; it leaves results when an error happens, so it doesn't matter if the analysis is a few minutes late. The model is also only called when there is a new error, so if we kept it on, the GPU would sit unused most of the time. Since the work is short, we decided that if a spot instance got reclaimed, we could simply run it again.
+Looking into it, GPU model serving usually falls into two patterns depending on how it's used.
+
+| Use case | Typical setup |
+|---|---|
+| Services where users wait for an answer (chatbots, etc.) | Keep at least one instance running and scale with load; users can't wait out a cold start |
+| Asynchronous or batch work (bulk processing, periodic analysis, etc.) | Bring it up only when needed and scale to zero; an idle GPU is the biggest cost |
+
+Our routine fell into the second. Even on the cheapest g6.xlarge spot, keeping it always on would cost about $340 a month, and the GPU would actually be working for only a small part of that month.
+
+In fact, this work did not need the model to be up all the time. It is not a service where users wait for an answer; it leaves results when an error happens, so it doesn't matter if the analysis is a few minutes late. The model is also only called when there is a new error, so if we kept it on, the GPU would sit unused most of the time. Since the work is short, we decided that if a spot instance got reclaimed, we could simply run it again.
 
 | Setup | Cost |
 |---|---|
 | g5.xlarge (24GB) on-demand, always on | About $900/month |
+| g6.xlarge (24GB) spot, always on | About $340/month |
 | g6e.xlarge (48GB) on-demand, always on | About $1,670/month |
 | g6.xlarge (24GB) spot, only when analyzing | About $0.07 per run + analysis time |
 | g6e.xlarge (48GB) spot, only when analyzing | About $0.2 per run + analysis time |
@@ -127,6 +135,12 @@ Our existing node groups had fixed sizes, so we needed a separate way to take GP
 | Extra cost | None | None | Extra charge per managed instance |
 
 We adopted Karpenter for a single GPU NodePool only. What I weighed most was GPU spot capacity. GPU spot capacity differs by instance type and changes constantly, while a node group requires the type to be fixed in advance. **Since Karpenter looks at price and capacity at the moment a pod appears and picks an instance as long as we pass it candidates like g6, g5, and g6e, I thought it fit this situation better.** Now that we need a 48GB GPU, as explained later, we pin the GPU to L40S and let it choose the size, spot or on-demand, and the AZ within that. Auto Mode has AWS take over not only nodes but also networking and storage components, so I judged its scope too large to turn on for a single GPU node.
+
+We also considered a few other approaches but didn't choose them, for the reasons below.
+
+- **A script that toggles a managed node group between 0 and 1**: Set the node count to 1 before analysis and back to 0 after. But if the script dies midway, the GPU node is left running.
+- **Launching EC2 spot instances directly outside the cluster**: It adds a server outside Kubernetes whose deployment and permissions have to be managed separately.
+- **Fargate**: No node management, but it doesn't support GPUs.
 
 We didn't touch the existing node groups, and the Karpenter controller runs on an existing node group that Karpenter does not manage. If it ran on nodes it launches and reclaims, it could end up reclaiming itself.
 
@@ -172,14 +186,37 @@ At first, the account's GPU spot quota was 0, so we couldn't get spot at all; Ka
 
 ### Model and Serving
 
-We chose Qwen3-Coder-30B-A3B as the model.
+We picked the model against three conditions.
 
-- It is a Mixture-of-Experts (MoE) model, so it has 30B parameters in total, but only 3.3B are used for computation per token.
-- The work is reading code and finding causes, so a code-specialized model was our first choice.
+- The first GPU we'd use was in the 24GB class (L4, A10G), so the model had to fit on a single card once quantized to 4 bits.
+- Since the node only comes up for a few minutes, it had to generate tokens quickly. Since fewer parameters computed per token means faster generation on the same GPU, we weighed this heavily.
+- The work is reading code to find causes, so it had to be strong at code, and to use it as an agent later, it had to follow tool calls well.
+
+With these conditions, we compared the candidates. For reference, a dense model computes all of its parameters for every token, while a Mixture-of-Experts (MoE) model only passes through some of its expert layers per token.
+
+| Model | Architecture | 4-bit on 24GB | Verdict |
+|---|---|---|---|
+| Qwen2.5-Coder-32B | Dense 32B | Fits (about 19GB) | Strong at code, but computes all 32B per token, so slow on an L4 |
+| Devstral Small | Dense 24B | Fits | Built for agentic coding, but also dense, computing 24B per token |
+| gpt-oss-20b | MoE 21B, about 3.6B per token | Fits | Fast, but a general reasoning model rather than code-specialized |
+| Small models like Qwen2.5-Coder-7B | Dense 7B | Plenty of room | Fast, but not enough for following multiple files to find a cause |
+| **Qwen3-Coder-30B-A3B** | MoE 30B, about 3.3B per token | Fits (about 18GB) | Code-specialized and built with agents and tool calling in mind; 3B-class compute |
+
+**So among code-specialized models that fit in 24GB, we chose Qwen3-Coder-30B-A3B, the one with the least compute per token.**
 
 At first, we put a 4-bit (AWQ) quantized version on a single L4 with 24GB of GPU memory. Quantization stores weights at lower precision; at 4 bits the weights are about 18GB, which fits on the smallest GPU instance. In exchange, the KV cache left after loading the weights, the space that remembers tokens already read, was only a little over 22,000 tokens, so we limited a single request to 16,384 tokens. We later moved this setup to a 48GB GPU and an FP8 version when we switched to having the model read files itself during analysis.
 
-We served it with vLLM and exposed it only through an in-cluster Service. The first time we brought it up, vLLM exited in the final step of loading the weights and initializing the engine, with an error saying `VLLM_PORT` looked like a URI.
+We compared serving tools as well.
+
+| Serving tool | Strengths | What didn't fit this work |
+|---|---|---|
+| Ollama, llama.cpp | Easy to install and convenient on a single machine | Built mostly around the GGUF format, so Qwen's AWQ and FP8 weights are hard to use as-is; closer to personal or single-server use |
+| SGLang | A high-performance server similar to vLLM | Fewer Kubernetes deployment examples and references than vLLM |
+| **vLLM** | Serves AWQ and FP8 weights as-is, OpenAI-compatible API, built-in parser for Qwen3's tool-call format, official Docker image | |
+
+We chose vLLM because it could serve Qwen's AWQ and FP8 weights as-is and supported the tool calling we'd need when moving to an agent later.
+
+We exposed vLLM only through an in-cluster Service. The first time we brought it up, vLLM exited in the final step of loading the weights and initializing the engine, with an error saying `VLLM_PORT` looked like a URI.
 
 The cause was the Service name. Kubernetes automatically injects environment variables like `<NAME>_PORT` for each Service into pods in the same namespace, a feature kept for compatibility with old Docker links. Because we named the Service `vllm`, `VLLM_PORT=tcp://<ClusterIP>:8000` was injected. vLLM, however, reads environment variables starting with `VLLM_` as its own settings, and `VLLM_PORT` is the setting for a port number. We added `enableServiceLinks: false` to the pod spec so the pod doesn't receive these variables.
 
@@ -268,11 +305,13 @@ For a model to read files using tools, it needs a program that runs that loop fo
 | General-purpose harness (OpenCode) | No code to write, per-tool permission settings, easy to swap models | Long default prompt requires a bigger GPU; can't enforce it when the model ignores instructions |
 | A small loop we build ourselves | Tools, permissions, and stop conditions enforced in code; short prompt | We have to build and maintain it |
 
+We also considered other coding agents. Attaching a local model to Claude Code, which we were already using, wasn't an officially supported setup, and Qwen Code was tailored to Qwen models, so swapping models later looked difficult.
+
 OpenCode was the fastest way to check whether "letting it look things up on its own narrows the gap with Claude." OpenCode is an open-source coding agent that works with any model behind an OpenAI-compatible API, so we connected it to vLLM as-is. At first we only enabled the tools for reading the repository; permission settings are covered separately later.
 
 ### Rounds 2 and 3: Results After Switching to an Agent
 
-When we switched to an agent, we also changed the GPU and the model. The harness's default prompt and tool descriptions alone make the input long, and every file the model reads piles onto the input. In practice, a single case's input sometimes exceeded 40,000 tokens, so the 16,384 tokens on the 24GB GPU were not enough. We switched to a 48GB L40S (g6e) and to the FP8 version published by Qwen itself, raising the request length to 65,536 tokens.
+When we switched to an agent, we also changed the GPU and the model. The harness's default prompt and tool descriptions alone make the input long, and every file the model reads piles onto the input. In practice, a single case's input sometimes exceeded 40,000 tokens, so the 16,384 tokens on the 24GB GPU were not enough. We switched to a 48GB L40S (g6e) and to the FP8 version published by Qwen itself, raising the request length to 65,536 tokens. At the original precision (BF16), the weights alone are about 60GB and don't fit even on a 48GB GPU. FP8, on the other hand, is about 31GB, so we could raise the precision above 4 bits and still leave room for long inputs.
 
 ![Grade breakdown by round: single call, agent, agent + provided paths and instructions](https://www.dropbox.com/scl/fi/1f1uo2cy68ddkicjvjksm/local-llm-quality-by-round.png?rlkey=i30cgvyo3yey6deujb1j1maue&raw=1)
 

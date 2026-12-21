@@ -17,8 +17,6 @@ date: '2025-12-16'
 
 GitHub Actions로 시작했다가 Self-hosted Runner를 거쳐, 최종적으로 Jenkins on Kubernetes까지 오게 된 여정을 공유하려 합니다.
 
----
-
 ## 시작: GitHub Actions로 시작한 CI/CD
 
 저희 회사는 프롭테크 스타트업입니다. MSA(Microservices Architecture)로 백엔드를 구성하고 있으며, 초기에는 5~6개 정도의 서비스로 시작했습니다. 기존에 CI/CD는 **GitHub Actions**를 사용하고 있었습니다.

@@ -20,8 +20,6 @@ The biggest change was **removing Spring Cloud's Eureka and API Gateway, which w
 
 I've organized why I chose this new path over familiar technologies, and how I solved the practical challenges of starting from scratch.
 
----
-
 ## Problems with the Existing Architecture
 
 When I joined the team in March, our company's existing MSA architecture was running each service as Docker containers using `docker-compose` or shell scripts. It was a structure that worked fairly well initially. However, as services gradually increased and became more complex, we experienced inevitable 'growing pains'.

@@ -17,8 +17,6 @@ It was more bewildering because it was code that had been operating without prob
 
 I'd like to organize this experience where I could deeply understand JPA, HikariCP, and persistence context operation principles during the resolution process.
 
----
-
 ## First Encounter with Problem: Unexpected Deadlock
 
 ### 📌 Problem Starting with Slack Notification

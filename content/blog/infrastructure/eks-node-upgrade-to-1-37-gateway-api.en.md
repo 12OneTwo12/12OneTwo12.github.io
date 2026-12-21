@@ -25,8 +25,6 @@ Back in September, extended support charges were being billed for EKS and MySQL 
 
 In this post, I'll go over why the nodes had to be upgraded, how I rolled them without interrupting the service, and why the ingress controller had to be replaced along with what I ran into while migrating it.
 
----
-
 ## Why the Nodes Had to Be Upgraded
 
 After the work in the previous post, the cluster was at control plane 1.35 and nodes 1.33. The charge had stopped, but there were two reasons it couldn't stay that way.

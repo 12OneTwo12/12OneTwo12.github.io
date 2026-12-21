@@ -28,8 +28,6 @@ So **we changed the unit of the request from viewport coordinates to predefined 
 
 I'll cover how we decided the tile size, the cache TTL, and the moment the query starts, and what we checked after rolling it out to production.
 
----
-
 ## Why Is It Hard to Cache a Query by Viewport Coordinates?
 
 On our map, apartment complexes are shown as markers with their size and price.

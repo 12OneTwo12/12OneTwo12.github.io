@@ -13,8 +13,6 @@ Today I'd like to talk about the **importance of naming conventions**, which we 
 
 Through a problem we actually experienced on our team recently, I want to share how inconsistent naming can threaten system stability.
 
----
-
 ### Monthly Rent Search Function Error
 
 Recently, in a specific function of our service, there was a problem where **system exceptions occurred when searching with monthly rent keywords**. From the user's perspective, they expected normal search results, but under specific conditions, the system threw exceptions and failed.

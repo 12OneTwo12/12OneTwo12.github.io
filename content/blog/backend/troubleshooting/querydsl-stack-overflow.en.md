@@ -9,8 +9,6 @@ date: '2024-03-15'
 
 I'm sharing about a Querydsl StackOverflow issue I encountered at work.
 
----
-
 ## Problem Occurrence
 
 ![Slack Message](https://velog.velcdn.com/images/12onetwo12/post/c0d01332-d81a-4671-8d23-e08ec17593d2/image.png)

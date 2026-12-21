@@ -35,8 +35,6 @@ The moment I read this sentence, I looked back at myself facing the "future" cal
 
 This article shares the trial and error I went through to properly utilize AI coding tools. It's a story about token efficiency improvement of 50-92%, combining TDD with AI, and "how to collaborate with AI" that I realized through direct experience.
 
----
-
 ## AI I Was Using Only in Limited Ways
 
 Looking back at specifically how I've been utilizing AI in development:

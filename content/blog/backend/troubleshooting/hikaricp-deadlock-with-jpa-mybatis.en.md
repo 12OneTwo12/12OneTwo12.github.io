@@ -11,8 +11,6 @@ date: '2024-01-09'
 
 I'm sharing an issue related to HikariCP Deadlock that I encountered at work.
 
----
-
 ## Problem Occurrence
 
 As always, the issue starts with a Slack message.

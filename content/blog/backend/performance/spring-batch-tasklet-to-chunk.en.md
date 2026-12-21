@@ -17,8 +17,6 @@ While internally verifying data consistency in our operational company service, 
 
 This post shares my experience introducing **Chunk-based processing and Partitioning techniques** to solve problems that occurred in the existing **Tasklet-based batch processing approach**.
 
----
-
 ### 1. Background
 
 Our company is an online investment-linked financial platform.

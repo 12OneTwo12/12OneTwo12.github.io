@@ -18,8 +18,6 @@ Starting from the second day after joining, I began updating onboarding document
 
 Of course, not because I had special abilities, but I think it's the result of trying little by little while experiencing trial and error.
 
----
-
 ## First Day Choice: Consumer or Producer?
 
 On the first day at a new company, everyone opens the office door with both tension and excitement. I was no different.
