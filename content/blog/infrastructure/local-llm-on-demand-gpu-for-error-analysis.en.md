@@ -11,10 +11,12 @@ tags:
   - "security"
 date: '2026-12-21'
 images:
-  - "/images/local-llm-gpu/boundary-cover.png"
+  - "/images/local-llm-gpu/local-llm-cover.png"
 draft: false
-description: "How we rebuilt the production error analysis we had handed to an external AI service so that raw production logs never leave our cluster. The model runs inside the cluster on a GPU node that comes up only when there is something to analyze, it gets read-only access only, and any action that changes production runs only after a person approves it."
+description: "How we rebuilt the production error analysis we had handed to an external AI service so that raw production logs never leave our cluster. We attached a model running inside the cluster to OpenCode so it could look through the code itself, gave the model read-only access only, and made any action that changes production run only after a person approves it."
 ---
+
+![Cover: error analysis without sending production logs outside](/images/local-llm-gpu/local-llm-cover.png)
 
 Hello.
 
@@ -24,7 +26,7 @@ Today I'd like to share how we rebuilt the flow in which, whenever a production 
 
 Our team is small, so we had been handing error analysis to AI, but that meant sending logs to an external AI service, and personal-data masking alone could not hide everything.
 
-Along the way, we built **a structure where a model we run inside the cluster ourselves (a local LLM) gets read-only access only, and any action that changes production runs only after a person approves it**. The GPU node the model uses comes up only when there is something to analyze.
+Along the way, we **attached a model we run inside the cluster ourselves (a local LLM) to OpenCode so it could look through the code on its own, gave the model read-only access only, and set things up so that any action that changes production runs only after a person approves it**.
 
 I'll cover what we were trying to protect, what we accepted in exchange, and how we made up for the weaknesses of a model we run ourselves.
 
@@ -74,7 +76,7 @@ Adding rules one at a time whenever we found a value we had missed did not look 
 
 Here is what the structure looks like now. Raw logs and query results only move inside the dashed line, and the only things that go out are the results posted to issues and Slack. Actions that change production reach the executor only after a person approves them.
 
-![Inside the production cluster are production data, the query tool, the investigation job, the local LLM, the receiver, and the action executor; only results go out to GitHub issues and Slack, and actions run only after a person approves](/images/local-llm-gpu/boundary-cover.png)
+![Inside the production cluster are production data, the query tool, the investigation job, OpenCode and vLLM, the receiver, and the action executor; only results go out to GitHub issues and Slack, and actions run only after a person approves](/images/local-llm-gpu/boundary-diagram.png)
 
 However, running a model ourselves requires a GPU, and a model small enough for us to run is weaker than Claude. The sections below deal with these two things.
 
@@ -236,7 +238,7 @@ The conditions were not the same. Claude Code was an agent that analyzed by quer
 
 ### Round 1: A Single Call
 
-In the single-call setup, a script cut out the code around the line the stack trace pointed to, and for logs without a stack trace, it searched the code for the fixed text of the message and passed in the surrounding code.
+Calling vLLM directly is one request and one response, so the model could not open other files along the way. In the single-call setup, a script therefore cut out the code around the line the stack trace pointed to, and for logs without a stack trace, it searched the code for the fixed text of the message and passed in the surrounding code.
 
 It got the cause location right in roughly eight out of ten cases, and mostly got errors right where the stack trace was clear and the cause was on that line, like NPEs, column length overflows, and enum conversion failures. Each response also took only 2–6 seconds.
 
@@ -374,7 +376,7 @@ We put a query tool between the model and the DB and monitoring, and scoped the 
 
 ```mermaid
 flowchart LR
-    M["Local LLM<br/>(no tokens or connection info)"] -->|"show me the logs for this window"| T["Query tool<br/>holds read-only accounts<br/>range · time · count limits<br/>result masking"]
+    M["OpenCode + vLLM<br/>(no tokens or connection info)"] -->|"show me the logs for this window"| T["Query tool<br/>holds read-only accounts<br/>range · time · count limits<br/>result masking"]
     T -->|"SELECT-only account"| D[("Production DB")]
     T -->|"only around the error time"| L[("Loki")]
     T -->|"only by trace IDs from the input"| P[("Tempo")]
