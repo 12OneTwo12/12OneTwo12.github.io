@@ -11,12 +11,12 @@ tags:
   - "security"
 date: '2026-12-21'
 images:
-  - "https://www.dropbox.com/scl/fi/cifzey8bzctjztc0tkg5w/local-llm-cover-result.png?rlkey=xjypz0y4hrea8qpc0hrlqs2yn&raw=1"
+  - "https://www.dropbox.com/scl/fi/j5anrvqsjiea6r533l6eo/local-llm-cover-result-approval.png?rlkey=eid2yd27efhkrufmb5xsucxcb&raw=1"
 draft: false
 description: "외부 AI 서비스에 맡기던 운영 에러 분석을, 운영 로그 원본을 클러스터 밖으로 보내지 않는 구조로 다시 만든 과정. 클러스터 안에 직접 띄운 모델을 OpenCode에 붙여 코드를 찾아보게 하고, 모델에게는 읽기 권한만 주고, 운영을 바꾸는 조치는 사람이 승인해야 실행되도록 나눈 기록입니다."
 ---
 
-![운영 알람 스레드에 로컬 LLM의 분석 결과가 달리고, 모델이 쓴 GitHub 이슈가 올라온 화면](https://www.dropbox.com/scl/fi/cifzey8bzctjztc0tkg5w/local-llm-cover-result.png?rlkey=xjypz0y4hrea8qpc0hrlqs2yn&raw=1)
+![운영 알람 스레드에 로컬 LLM의 분석 결과가 달리고, 모델이 쓴 GitHub 이슈와 승인·거절 버튼이 있는 조치 제안이 올라온 화면](https://www.dropbox.com/scl/fi/j5anrvqsjiea6r533l6eo/local-llm-cover-result-approval.png?rlkey=eid2yd27efhkrufmb5xsucxcb&raw=1)
 
 {{% todo %}}
 공개 전 확인: 품질 비교 채점 본인 확인(지금은 Claude가 1차 채점), 아래 todo 전부.
