@@ -84,7 +84,7 @@ AI가 원인을 찾다가 운영 DB까지 조회하게 되면, 그 조회 결과
 
 이 기준대로 만든 지금 구조는 아래와 같습니다. 로그와 조회 결과의 원본은 점선 안에서만 오가도록 했고, 밖으로는 이슈와 Slack에 올리는 결과만 나가게 했습니다. 재시작이나 롤백 같은 조치는 사람이 승인해야 실행되게 했고, 실행은 따로 둔 Job(이하 실행기)이 맡습니다.
 
-![운영 클러스터 안에 운영 데이터·조회 도구·조사 작업·OpenCode와 vLLM·접수기·조치 실행기가 있고, 밖으로는 GitHub 이슈와 Slack에 결과만 나가며, 사람이 승인해야 조치가 실행되는 구조](https://www.dropbox.com/scl/fi/hpxho2c1gv0yyutvufzqv/local-llm-boundary-diagram.png?rlkey=6sh8e7gi5al76c5jg4uk59m6w&raw=1)
+![운영 클러스터 안에 운영 데이터·조회 도구·조사 작업·OpenCode와 vLLM·접수기·조치 실행기가 있고, 밖으로는 GitHub 이슈와 Slack에 결과만 나가며, 사람이 승인해야 조치가 실행되는 구조](https://www.dropbox.com/scl/fi/x5xfrpzjvjrtyhc7o2adl/local-llm-boundary-diagram-v2.png?rlkey=px3gt6d1et7bbikqobnue5bsk&raw=1)
 
 물론 이렇게 하려면 감수해야 할 부분도 있었습니다. 모델을 띄우려면 GPU가 필요했고, 저희가 감당할 수 있는 크기의 모델은 아무래도 Claude보다 성능이 떨어질 수밖에 없었습니다. 아래에서는 이 두 가지를 어떻게 풀었는지 차례로 적어보겠습니다.
 

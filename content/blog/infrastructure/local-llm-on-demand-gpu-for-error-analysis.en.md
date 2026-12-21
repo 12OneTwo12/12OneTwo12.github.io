@@ -76,7 +76,7 @@ Adding rules one at a time whenever we found a value we had missed did not look 
 
 Here is what the structure looks like now. Raw logs and query results only move inside the dashed line, and the only things that go out are the results posted to issues and Slack. Actions that change production reach the executor only after a person approves them.
 
-![Inside the production cluster are production data, the query tool, the investigation job, OpenCode and vLLM, the receiver, and the action executor; only results go out to GitHub issues and Slack, and actions run only after a person approves](https://www.dropbox.com/scl/fi/hpxho2c1gv0yyutvufzqv/local-llm-boundary-diagram.png?rlkey=6sh8e7gi5al76c5jg4uk59m6w&raw=1)
+![Inside the production cluster are production data, the query tool, the investigation job, OpenCode and vLLM, the receiver, and the action executor; only results go out to GitHub issues and Slack, and actions run only after a person approves](https://www.dropbox.com/scl/fi/x5xfrpzjvjrtyhc7o2adl/local-llm-boundary-diagram-v2.png?rlkey=px3gt6d1et7bbikqobnue5bsk&raw=1)
 
 However, running a model ourselves requires a GPU, and a model small enough for us to run is weaker than Claude. The sections below deal with these two things.
 
