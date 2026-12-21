@@ -11,12 +11,12 @@ tags:
   - "security"
 date: '2026-12-21'
 images:
-  - "/images/local-llm-gpu/local-llm-cover.png"
+  - "https://www.dropbox.com/scl/fi/2xua38jk9e0tkhydrih1b/local-llm-cover.png?rlkey=umr1x8g4ka4ifdzgdi1335yoz&raw=1"
 draft: false
 description: "외부 AI 서비스에 맡기던 운영 에러 분석을, 운영 로그 원본을 클러스터 밖으로 보내지 않는 구조로 다시 만든 과정. 클러스터 안에 직접 띄운 모델을 OpenCode에 붙여 코드를 찾아보게 하고, 모델에게는 읽기 권한만 주고, 운영을 바꾸는 조치는 사람이 승인해야 실행되도록 나눈 기록입니다."
 ---
 
-![운영 로그를 밖으로 보내지 않는 에러 분석 표지](/images/local-llm-gpu/local-llm-cover.png)
+![운영 로그를 밖으로 보내지 않는 에러 분석 표지](https://www.dropbox.com/scl/fi/2xua38jk9e0tkhydrih1b/local-llm-cover.png?rlkey=umr1x8g4ka4ifdzgdi1335yoz&raw=1)
 
 {{% todo %}}
 공개 전 확인: 품질 비교 채점 본인 확인(지금은 Claude가 1차 채점), 아래 todo 전부.
@@ -84,7 +84,7 @@ AI가 원인을 찾다가 운영 DB까지 조회하게 되면, 그 조회 결과
 
 이 기준대로 만든 지금 구조는 아래와 같습니다. 로그와 조회 결과의 원본은 점선 안에서만 오가도록 했고, 밖으로는 이슈와 Slack에 올리는 결과만 나가게 했습니다. 재시작이나 롤백 같은 조치는 사람이 승인해야 실행되게 했고, 실행은 따로 둔 Job(이하 실행기)이 맡습니다.
 
-![운영 클러스터 안에 운영 데이터·조회 도구·조사 작업·OpenCode와 vLLM·접수기·조치 실행기가 있고, 밖으로는 GitHub 이슈와 Slack에 결과만 나가며, 사람이 승인해야 조치가 실행되는 구조](/images/local-llm-gpu/boundary-diagram.png)
+![운영 클러스터 안에 운영 데이터·조회 도구·조사 작업·OpenCode와 vLLM·접수기·조치 실행기가 있고, 밖으로는 GitHub 이슈와 Slack에 결과만 나가며, 사람이 승인해야 조치가 실행되는 구조](https://www.dropbox.com/scl/fi/hpxho2c1gv0yyutvufzqv/local-llm-boundary-diagram.png?rlkey=6sh8e7gi5al76c5jg4uk59m6w&raw=1)
 
 물론 이렇게 하려면 감수해야 할 부분도 있었습니다. 모델을 띄우려면 GPU가 필요했고, 저희가 감당할 수 있는 크기의 모델은 아무래도 Claude보다 성능이 떨어질 수밖에 없었습니다. 아래에서는 이 두 가지를 어떻게 풀었는지 차례로 적어보겠습니다.
 
@@ -164,7 +164,7 @@ GPU를 켜고 끄는 건 분석을 수행하는 Job(이하 조사 작업)이 직
 
 파드가 없어진 뒤 노드가 5분 동안 비어 있으면 Karpenter가 노드를 회수하도록 했습니다. 에러가 연달아 생기면 노드를 다시 띄우지 않고 같은 노드에서 처리할 수 있도록 5분 정도 여유를 둔 겁니다. 또 NodePool에는 GPU 1장까지만 띄울 수 있게 상한을 걸어서, 무언가 잘못되더라도 GPU 노드가 여러 대 뜨지 않게 막아두었습니다.
 
-![vLLM replicas를 1로 올리자 50초 만에 스팟 GPU 노드가 준비되고, 0으로 내린 뒤 5분 지나 노드가 회수되는 Karpenter 로그](/images/local-llm-gpu/karpenter-node-lifecycle.png)
+![vLLM replicas를 1로 올리자 50초 만에 스팟 GPU 노드가 준비되고, 0으로 내린 뒤 5분 지나 노드가 회수되는 Karpenter 로그](https://www.dropbox.com/scl/fi/um1ajmnu4ttdqzeqb94i2/local-llm-karpenter-node-lifecycle.png?rlkey=v4cjrxhvf9dyp4txl5n3nva2g&raw=1)
 
 *vLLM replicas를 1로 올렸다가 0으로 내렸을 때의 Karpenter 컨트롤러 로그에서 필요한 줄만 골랐습니다.*
 
@@ -182,7 +182,7 @@ GPU 노드는 DB와 직접 데이터를 주고받지 않으니 굳이 같은 AZ�
 
 처음에는 계정의 GPU 스팟 쿼터가 0이라 스팟을 아예 받을 수 없었는데, 이때는 Karpenter가 바로 온디맨드로 넘어가 60초 만에 노드가 올라왔고 `nvidia-smi`도 정상이었습니다. 쿼터를 늘린 뒤로는 대부분 스팟으로 떴고, 스팟 물량이 없다는 응답이 온 날에도 10초 남짓 만에 온디맨드로 넘어가서 분석은 그대로 이어졌습니다. 노드가 Ready가 되기까지는 스팟이든 온디맨드든 1분이 채 걸리지 않았습니다.
 
-![스팟 물량 부족으로 노드 생성이 실패하자 11초 뒤 온디맨드 g6e.xlarge로 다시 띄운 Karpenter 로그](/images/local-llm-gpu/karpenter-spot-fallback.png)
+![스팟 물량 부족으로 노드 생성이 실패하자 11초 뒤 온디맨드 g6e.xlarge로 다시 띄운 Karpenter 로그](https://www.dropbox.com/scl/fi/0ye01jm55eqvgzdg26g5c/local-llm-karpenter-spot-fallback.png?rlkey=42536k5fljb9r6nml00n8sknq&raw=1)
 
 *새벽 성능 루틴이 GPU를 띄울 때 스팟 물량이 없었던 날의 Karpenter 로그에서 필요한 줄만 골랐습니다.*
 
@@ -216,7 +216,7 @@ spec:
 
 0대에서 시작하는 구성이라 콜드 스타트가 길어지면 그만큼 분석 결과도 늦게 나왔습니다. 그래서 줄이기 전에, 노드가 뜨는 시점부터 첫 추론이 가능해질 때까지를 구간별로 나눠 먼저 측정해봤습니다. 아래는 24GB GPU와 4비트 모델을 쓰던 때의 측정입니다.
 
-![구간별 콜드 스타트 시간: 처리량 기본값, 처리량 600MB/s, 스냅샷 적용 후](/images/local-llm-gpu/cold-start-before-after.png)
+![구간별 콜드 스타트 시간: 처리량 기본값, 처리량 600MB/s, 스냅샷 적용 후](https://www.dropbox.com/scl/fi/ak7owtvmjvsetj7v2u0dt/local-llm-cold-start-before-after.png?rlkey=uuf9is9v5bu2hqehoocs2utqu&raw=1)
 
 *빈 상태에서 첫 추론이 가능해질 때까지의 구간별 시간입니다. 맨 위는 엔진 초기화 끝에서 실패한 회차라 합계가 대략값입니다.*
 
@@ -228,7 +228,7 @@ spec:
 
 이 구성으로 하루 동안 시험을 반복했더니 AWS 비용 이상 탐지 알림이 왔습니다. 확인해보니 그날 비용이 평소의 두 배였고, 늘어난 몫의 대부분이 NAT 게이트웨이 처리 요금이었습니다. GPU 노드가 프라이빗 서브넷에 있어서 31GB를 받을 때마다 NAT를 거쳤던 건데, 한 번 띄울 때마다 NAT 요금만 약 $1.8이 붙어서, 오히려 GPU 요금보다 많았습니다.
 
-![하루 NAT 게이트웨이 처리 요금: 평소 1달러 미만에서 시험한 날 36.4달러로 뛰었다가 가중치 스냅샷 뒤 다시 1달러 미만](/images/local-llm-gpu/nat-cost-daily.png)
+![하루 NAT 게이트웨이 처리 요금: 평소 1달러 미만에서 시험한 날 36.4달러로 뛰었다가 가중치 스냅샷 뒤 다시 1달러 미만](https://www.dropbox.com/scl/fi/p0trbag7downelb3njz7f/local-llm-nat-cost-daily.png?rlkey=egvpv3820bqfqjd5nrmpxhuce&raw=1)
 
 *Cost Explorer에서 뽑은 하루 NAT 게이트웨이 처리 요금입니다. 다음 날의 2.6달러는 스냅샷을 만들려고 가중치를 한 번 받은 값입니다.*
 
@@ -236,7 +236,7 @@ spec:
 
 다만 준비 시간은 기대만큼 줄지 않았습니다. 바꾼 직후에는 가중치를 초당 약 300MB로 읽어서 전체 준비 시간이 294초로 이전과 비슷했는데, 그 뒤 새벽 성능 루틴에서는 같은 구성으로 15분 넘게 걸린 날이 생겼습니다. 다시 띄워서 구간을 나눠 보니 컨테이너가 시작되고 vLLM이 첫 로그를 찍기까지만 4분 가까이 걸렸고, 가중치는 10분이 지나도 다 읽지 못했습니다. 처리량을 600MB/s로 잡아뒀는데도, 그동안 데이터 볼륨을 실제로 읽은 속도는 초당 몇 MB에서 10MB 남짓밖에 되지 않았습니다.
 
-![스냅샷에서 만든 데이터 볼륨의 실제 읽기 속도가 분당 평균 1~16MB/s에 머문 그래프](/images/local-llm-gpu/ebs-first-read.png)
+![스냅샷에서 만든 데이터 볼륨의 실제 읽기 속도가 분당 평균 1~16MB/s에 머문 그래프](https://www.dropbox.com/scl/fi/pvmr2whjt9be7rhs0mscw/local-llm-ebs-first-read.png?rlkey=p5a85f9z1ilu7rp00sddx5u4b&raw=1)
 
 *CloudWatch의 볼륨 읽기 바이트를 분당 평균 속도로 바꾼 값입니다.*
 
@@ -276,7 +276,7 @@ vLLM에 바로 요청하는 방식은 질문 한 번에 답 한 번이 오는 �
 
 세 번째 경우는 아래 사례에서 잘 드러납니다. 두 답 모두 같은 줄을 원인 위치로 짚었는데, Claude Code는 이 줄을 의도된 방어 코드로 봤고 로컬 모델은 결함으로 봤습니다.
 
-![같은 에러에 대해 Claude Code는 의도된 방어 코드로 보고 데이터 문제로 판단했고, 로컬 모델은 코드 결함으로 보고 첫 번째 ID를 반환하라고 제안한 비교](/images/local-llm-gpu/claude-vs-local.png)
+![같은 에러에 대해 Claude Code는 의도된 방어 코드로 보고 데이터 문제로 판단했고, 로컬 모델은 코드 결함으로 보고 첫 번째 ID를 반환하라고 제안한 비교](https://www.dropbox.com/scl/fi/lcdn3a7pp15wwb526h4w8/local-llm-claude-vs-local.png?rlkey=wqq6qzcpbv3ylf2965pzzivg9&raw=1)
 
 *같은 에러에 대한 두 답에서 해당 부분만 옮겼습니다. 클래스 이름은 바꿨습니다.*
 
@@ -298,7 +298,7 @@ vLLM에 바로 요청하는 방식은 질문 한 번에 답 한 번이 오는 �
 
 에이전트로 바꾸면서 GPU와 모델도 함께 바꿨습니다. 하네스의 기본 지시문과 도구 설명만으로도 입력이 꽤 길고, 모델이 파일을 읽을 때마다 그 내용이 입력에 계속 쌓이기 때문입니다. 실제로 한 건의 입력이 4만 토큰을 넘기도 해서 24GB GPU의 16,384토큰으로는 부족했습니다. 그래서 GPU를 48GB인 L40S(g6e)로 바꾸고, 모델도 Qwen에서 공식으로 배포한 FP8 버전으로 바꿔 요청 길이를 65,536토큰까지 늘렸습니다.
 
-![회차별 채점 비율: 한 번 호출, 에이전트, 에이전트 + 경로 제공·지시문](/images/local-llm-gpu/quality-by-round.png)
+![회차별 채점 비율: 한 번 호출, 에이전트, 에이전트 + 경로 제공·지시문](https://www.dropbox.com/scl/fi/1f1uo2cy68ddkicjvjksm/local-llm-quality-by-round.png?rlkey=i30cgvyo3yey6deujb1j1maue&raw=1)
 
 *같은 에러들을 세 방식으로 돌린 결과입니다. 기준 답은 Claude Code가 쓴 원인 분석이고, 오른쪽은 원인 위치를 맞힌 비율입니다.*
 
@@ -343,7 +343,7 @@ vLLM에 바로 요청하는 방식은 질문 한 번에 답 한 번이 오는 �
 
 실제로 올라온 이슈는 아래처럼 생겼습니다. 모델이 쓴 내용 아래에 스크립트가 조회한 배포 정보와 자동 검증 결과를 붙이도록 했습니다.
 
-![모델이 쓴 한 줄 요약·원인 위치·확인된 사실·분류와, 스크립트가 붙인 배포 정보·자동 검증 칸이 있는 GitHub 이슈](/images/local-llm-gpu/triage-issue-github.png)
+![모델이 쓴 한 줄 요약·원인 위치·확인된 사실·분류와, 스크립트가 붙인 배포 정보·자동 검증 칸이 있는 GitHub 이슈](https://www.dropbox.com/scl/fi/a7c74u0nqter3fvs7125h/local-llm-triage-issue-github.png?rlkey=4osaig010tv22rpjnhlmq63qw&raw=1)
 
 *운영 에러로 실제 올라온 이슈입니다. 저장소·패키지·클래스 이름과 이슈 번호는 바꿨습니다.*
 
@@ -429,7 +429,7 @@ flowchart LR
 
 저희는 이미 Grafana 알람을 Slack으로 받고 있었기 때문에, 같은 알람을 받는 작은 서버(이하 접수기)를 클러스터 안에 하나 두었습니다. 접수기가 알림 스레드에 조사를 시작했다고 남기고, 조사 작업이 모델을 띄우는 중이라고 알린 뒤, 분석이 끝나면 결과와 이슈 링크를 같은 스레드에 답글로 달도록 했습니다.
 
-![Grafana 알람 아래 스레드에 조사 시작, 모델을 띄우는 중이라는 안내, 분석 결과와 이슈 링크가 답글로 달린 Slack 화면](/images/local-llm-gpu/alarm-thread-slack.png)
+![Grafana 알람 아래 스레드에 조사 시작, 모델을 띄우는 중이라는 안내, 분석 결과와 이슈 링크가 답글로 달린 Slack 화면](https://www.dropbox.com/scl/fi/r06sb6zixguiuoeuuprmi/local-llm-alarm-thread-slack.png?rlkey=xc78q7k5mjupuexwl0mo88wsx&raw=1)
 
 *운영에서 실제로 울린 알람의 스레드입니다. 서비스·클래스 이름과 링크는 바꿨습니다.*
 
@@ -458,7 +458,7 @@ flowchart LR
 
 또 제안을 만드는 쪽과 실행하는 쪽은 나눠 두었습니다. 조사 작업이 제안에 HMAC 서명을 붙여 Slack 버튼에 싣고, 버튼이 눌리면 접수기가 그 내용을 그대로 실행기에 넘기는 식입니다. 접수기에는 서명 키가 없기 때문에, 중간에 누가 내용을 고치거나 지어내더라도 실행기가 서명을 확인하는 단계에서 걸러내도록 했습니다. 실행기는 서명 말고도 만료 시각과 조치 이름이 목록에 있는지를 한 번 더 확인하고, 같은 요청이 두 번 실행되지 않게 막아두었습니다. 버튼 응답은 Socket Mode로 받았는데, 접수기가 Slack에 먼저 연결을 맺는 방식이라 외부에 주소를 열어둘 필요가 없었습니다.
 
-![개발 환경에서 커넥션 풀이 고갈됐을 때 올라온 분석 결과와 파드 재시작 제안 Slack 화면](/images/local-llm-gpu/action-proposal-slack.png)
+![개발 환경에서 커넥션 풀이 고갈됐을 때 올라온 분석 결과와 파드 재시작 제안 Slack 화면](https://www.dropbox.com/scl/fi/0r2160mbw1pjclsoas4tu/local-llm-action-proposal-slack.png?rlkey=jkc4z2m52zk4oncztclnw2pyt&raw=1)
 
 *개발 환경에서 커넥션 풀 고갈을 발생시켜 확인했을 때 올라온 결과와 제안입니다. 이름과 링크는 바꿨습니다.*
 

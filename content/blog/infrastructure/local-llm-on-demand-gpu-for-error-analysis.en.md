@@ -11,12 +11,12 @@ tags:
   - "security"
 date: '2026-12-21'
 images:
-  - "/images/local-llm-gpu/local-llm-cover.png"
+  - "https://www.dropbox.com/scl/fi/2xua38jk9e0tkhydrih1b/local-llm-cover.png?rlkey=umr1x8g4ka4ifdzgdi1335yoz&raw=1"
 draft: false
 description: "How we rebuilt the production error analysis we had handed to an external AI service so that raw production logs never leave our cluster. We attached a model running inside the cluster to OpenCode so it could look through the code itself, gave the model read-only access only, and made any action that changes production run only after a person approves it."
 ---
 
-![Cover: error analysis without sending production logs outside](/images/local-llm-gpu/local-llm-cover.png)
+![Cover: error analysis without sending production logs outside](https://www.dropbox.com/scl/fi/2xua38jk9e0tkhydrih1b/local-llm-cover.png?rlkey=umr1x8g4ka4ifdzgdi1335yoz&raw=1)
 
 Hello.
 
@@ -76,7 +76,7 @@ Adding rules one at a time whenever we found a value we had missed did not look 
 
 Here is what the structure looks like now. Raw logs and query results only move inside the dashed line, and the only things that go out are the results posted to issues and Slack. Actions that change production reach the executor only after a person approves them.
 
-![Inside the production cluster are production data, the query tool, the investigation job, OpenCode and vLLM, the receiver, and the action executor; only results go out to GitHub issues and Slack, and actions run only after a person approves](/images/local-llm-gpu/boundary-diagram.png)
+![Inside the production cluster are production data, the query tool, the investigation job, OpenCode and vLLM, the receiver, and the action executor; only results go out to GitHub issues and Slack, and actions run only after a person approves](https://www.dropbox.com/scl/fi/hpxho2c1gv0yyutvufzqv/local-llm-boundary-diagram.png?rlkey=6sh8e7gi5al76c5jg4uk59m6w&raw=1)
 
 However, running a model ourselves requires a GPU, and a model small enough for us to run is weaker than Claude. The sections below deal with these two things.
 
@@ -152,7 +152,7 @@ The investigation job that does the analysis scales the GPU up and down itself. 
 
 When a node has been empty for 5 minutes after the pod goes away, Karpenter reclaims it. This is slack so that when errors to analyze come in back to back, they are handled on the same node instead of launching a new one. We capped the NodePool at one GPU so that even if something goes wrong, multiple GPU nodes won't come up.
 
-![Karpenter logs: after raising vLLM replicas to 1, a spot GPU node is ready in 50 seconds, and 5 minutes after lowering them to 0, the node is reclaimed](/images/local-llm-gpu/karpenter-node-lifecycle.png)
+![Karpenter logs: after raising vLLM replicas to 1, a spot GPU node is ready in 50 seconds, and 5 minutes after lowering them to 0, the node is reclaimed](https://www.dropbox.com/scl/fi/um1ajmnu4ttdqzeqb94i2/local-llm-karpenter-node-lifecycle.png?rlkey=v4cjrxhvf9dyp4txl5n3nva2g&raw=1)
 
 *Selected lines from the Karpenter controller logs when we raised vLLM replicas to 1 and then lowered them to 0.*
 
@@ -166,7 +166,7 @@ GPU nodes don't exchange data directly with the DB, so there was little reason t
 
 At first, the account's GPU spot quota was 0, so we couldn't get spot at all; Karpenter immediately fell back to on-demand, and within 60 seconds `nvidia-smi` checked out fine. After we raised the quota, nodes mostly came up as spot, and even on a day when we got a "no spot capacity" response, it switched to on-demand in a little over 10 seconds and the analysis carried on. For both spot and on-demand, nodes became Ready in under a minute.
 
-![Karpenter logs: node creation fails due to insufficient spot capacity, and 11 seconds later an on-demand g6e.xlarge is launched instead](/images/local-llm-gpu/karpenter-spot-fallback.png)
+![Karpenter logs: node creation fails due to insufficient spot capacity, and 11 seconds later an on-demand g6e.xlarge is launched instead](https://www.dropbox.com/scl/fi/0ye01jm55eqvgzdg26g5c/local-llm-karpenter-spot-fallback.png?rlkey=42536k5fljb9r6nml00n8sknq&raw=1)
 
 *Selected lines from the Karpenter logs on a day when there was no spot capacity as the early-morning performance routine brought up the GPU.*
 
@@ -200,7 +200,7 @@ spec:
 
 Because the setup starts from zero nodes, the cold start becomes the analysis delay. Before reducing it, we measured each stage from node launch until the first inference was possible. The measurements below are from when we were using a 24GB GPU and the 4-bit model.
 
-![Cold start time by stage: default throughput, 600MB/s throughput, and after applying the snapshot](/images/local-llm-gpu/cold-start-before-after.png)
+![Cold start time by stage: default throughput, 600MB/s throughput, and after applying the snapshot](https://www.dropbox.com/scl/fi/ak7owtvmjvsetj7v2u0dt/local-llm-cold-start-before-after.png?rlkey=uuf9is9v5bu2hqehoocs2utqu&raw=1)
 
 *Time by stage from an empty state until the first inference was possible. The top bar is a run that failed at the end of engine initialization, so its total is approximate.*
 
@@ -212,7 +212,7 @@ After switching to the 48GB GPU and the FP8 model, it took about 5 minutes from 
 
 After a day of repeated testing with this setup, we got an AWS cost anomaly detection alert. That day's cost was twice the usual, and most of the increase was NAT gateway processing charges. GPU nodes sit in a private subnet, so every 31GB download went through NAT. The NAT charge alone was about $1.8 per startup, more than the GPU charge for one run.
 
-![Daily NAT gateway processing charges: under $1 normally, jumping to $36.4 on the testing day, and back under $1 after the weight snapshot](/images/local-llm-gpu/nat-cost-daily.png)
+![Daily NAT gateway processing charges: under $1 normally, jumping to $36.4 on the testing day, and back under $1 after the weight snapshot](https://www.dropbox.com/scl/fi/p0trbag7downelb3njz7f/local-llm-nat-cost-daily.png?rlkey=egvpv3820bqfqjd5nrmpxhuce&raw=1)
 
 *Daily NAT gateway processing charges from Cost Explorer. The $2.6 on the next day is from downloading the weights once to build the snapshot.*
 
@@ -220,7 +220,7 @@ Since we were already putting the image in a snapshot, we put a pinned version o
 
 Startup time, however, did not drop as much as we expected. Right after the change, the weights were read at about 300MB per second and startup took 294 seconds, about the same as before, but later the early-morning routine took more than 15 minutes on some days with the same setup. When we brought it up again and looked at each stage, it took almost 4 minutes just from the container starting until vLLM printed its first log, and the weights still hadn't finished loading after 10 minutes. During that time, the data volume was actually read at a few MB to a little over 10MB per second, unlike the 600MB/s throughput we had configured.
 
-![Actual read speed of the data volume created from the snapshot, staying at 1–16MB/s per-minute averages](/images/local-llm-gpu/ebs-first-read.png)
+![Actual read speed of the data volume created from the snapshot, staying at 1–16MB/s per-minute averages](https://www.dropbox.com/scl/fi/pvmr2whjt9be7rhs0mscw/local-llm-ebs-first-read.png?rlkey=p5a85f9z1ilu7rp00sddx5u4b&raw=1)
 
 *Volume read bytes from CloudWatch converted to per-minute average speed.*
 
@@ -252,7 +252,7 @@ The wrong answers had things in common.
 
 The third pattern shows clearly in the case below. Both answers pointed to the same line as the cause location, but they read that line differently.
 
-![For the same error, Claude Code saw intended defensive code and judged it a data problem, while the local model saw a code defect and proposed returning the first ID](/images/local-llm-gpu/claude-vs-local.png)
+![For the same error, Claude Code saw intended defensive code and judged it a data problem, while the local model saw a code defect and proposed returning the first ID](https://www.dropbox.com/scl/fi/lcdn3a7pp15wwb526h4w8/local-llm-claude-vs-local.png?rlkey=wqq6qzcpbv3ylf2965pzzivg9&raw=1)
 
 *Only the relevant parts of the two answers to the same error. Class names have been changed.*
 
@@ -274,7 +274,7 @@ OpenCode was the fastest way to check whether "letting it look things up on its 
 
 When we switched to an agent, we also changed the GPU and the model. The harness's default prompt and tool descriptions alone make the input long, and every file the model reads piles onto the input. In practice, a single case's input sometimes exceeded 40,000 tokens, so the 16,384 tokens on the 24GB GPU were not enough. We switched to a 48GB L40S (g6e) and to the FP8 version published by Qwen itself, raising the request length to 65,536 tokens.
 
-![Grade breakdown by round: single call, agent, agent + provided paths and instructions](/images/local-llm-gpu/quality-by-round.png)
+![Grade breakdown by round: single call, agent, agent + provided paths and instructions](https://www.dropbox.com/scl/fi/1f1uo2cy68ddkicjvjksm/local-llm-quality-by-round.png?rlkey=i30cgvyo3yey6deujb1j1maue&raw=1)
 
 *Results of running the same errors through the three approaches. The reference answer is the root-cause analysis written by Claude Code, and the right side shows the share of correct cause locations.*
 
@@ -319,7 +319,7 @@ There were rules the model didn't follow even when they were in the instructions
 
 Here is what a real issue looks like. Below the sections the model wrote, the deployment info queried by a script and the automated verification section are attached.
 
-![A GitHub issue with the model's one-line summary, cause location, confirmed facts, and classification, plus the deployment info and automated verification sections attached by a script](/images/local-llm-gpu/triage-issue-github.png)
+![A GitHub issue with the model's one-line summary, cause location, confirmed facts, and classification, plus the deployment info and automated verification sections attached by a script](https://www.dropbox.com/scl/fi/a7c74u0nqter3fvs7125h/local-llm-triage-issue-github.png?rlkey=4osaig010tv22rpjnhlmq63qw&raw=1)
 
 *An issue actually filed from a production error. Repository, package, and class names and the issue number have been changed.*
 
@@ -401,7 +401,7 @@ Once this flow was in place, what remained was when the analysis arrives. With o
 
 We were already receiving Grafana alarms in Slack, so we also sent the same alarms to a receiver inside the cluster to start investigating right away. The receiver posts to the alert message that the investigation has started, the investigation job notes that it is bringing up the model if there are new errors to analyze, and then attaches the results and issue links as replies in the same thread.
 
-![A Slack screen where the investigation start, model startup, and analysis results with issue links are posted as replies in the thread under a Grafana alarm](/images/local-llm-gpu/alarm-thread-slack.png)
+![A Slack screen where the investigation start, model startup, and analysis results with issue links are posted as replies in the thread under a Grafana alarm](https://www.dropbox.com/scl/fi/r06sb6zixguiuoeuuprmi/local-llm-alarm-thread-slack.png?rlkey=xc78q7k5mjupuexwl0mo88wsx&raw=1)
 
 *The thread of an alarm that actually fired in production. Service and class names and links have been changed.*
 
@@ -430,7 +430,7 @@ We first set the restart condition to "the pod was OOMKilled or restarted severa
 
 We separated the side that creates proposals from the side that executes them. The investigation job attaches an HMAC signature to the proposal and puts it on a Slack button, and when the button is pressed, the receiver passes its contents as-is to the executor. Because the receiver has no signing key, if someone alters or fabricates the contents along the way, it gets caught when the executor checks the signature. Besides the signature, the executor checks the expiry time and whether the action name is on the list once more, and never executes the same request twice. We received button responses through Socket Mode, where the receiver opens the connection to Slack first, so we didn't need to expose an address to the outside.
 
-![A Slack screen with the analysis result and a pod restart proposal posted when the connection pool was exhausted in the dev environment](/images/local-llm-gpu/action-proposal-slack.png)
+![A Slack screen with the analysis result and a pod restart proposal posted when the connection pool was exhausted in the dev environment](https://www.dropbox.com/scl/fi/0r2160mbw1pjclsoas4tu/local-llm-action-proposal-slack.png?rlkey=jkc4z2m52zk4oncztclnw2pyt&raw=1)
 
 *The result and proposal posted when we triggered connection pool exhaustion in the dev environment to check. Names and links have been changed.*
 
