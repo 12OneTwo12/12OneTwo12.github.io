@@ -11,12 +11,12 @@ tags:
   - "security"
 date: '2026-12-21'
 images:
-  - "https://www.dropbox.com/scl/fi/2xua38jk9e0tkhydrih1b/local-llm-cover.png?rlkey=umr1x8g4ka4ifdzgdi1335yoz&raw=1"
+  - "https://www.dropbox.com/scl/fi/cifzey8bzctjztc0tkg5w/local-llm-cover-result.png?rlkey=xjypz0y4hrea8qpc0hrlqs2yn&raw=1"
 draft: false
 description: "How we rebuilt the production error analysis we had handed to an external AI service so that raw production logs never leave our cluster. We attached a model running inside the cluster to OpenCode so it could look through the code itself, gave the model read-only access only, and made any action that changes production run only after a person approves it."
 ---
 
-![Cover: error analysis without sending production logs outside](https://www.dropbox.com/scl/fi/2xua38jk9e0tkhydrih1b/local-llm-cover.png?rlkey=umr1x8g4ka4ifdzgdi1335yoz&raw=1)
+![A production alarm thread with the local LLM's analysis posted as replies, and the GitHub issue the model wrote](https://www.dropbox.com/scl/fi/cifzey8bzctjztc0tkg5w/local-llm-cover-result.png?rlkey=xjypz0y4hrea8qpc0hrlqs2yn&raw=1)
 
 Hello.
 
