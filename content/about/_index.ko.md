@@ -111,7 +111,7 @@ jji042842@gmail.com · [GitHub](https://github.com/12OneTwo12) · [Blog](https:/
 {{% /details %}}
 
 - #### **모니터링 시스템 구축**
-  고객 문의로만 알던 장애를 알림으로 먼저 감지해 **장애 감지 시간을 수 시간에서 수 분으로 단축**
+  고객 문의로만 알던 장애를 알림으로 먼저 감지해 **장애 감지(MTTD) 평균 41분→2분**
 {{% details title="**자세히 보기**" %}}
 - **기간**: 2025.04 ~ Present | 단독 · 제안·구축·운영
 - **[문제]**
@@ -124,7 +124,7 @@ jji042842@gmail.com · [GitHub](https://github.com/12OneTwo12) · [Blog](https:/
   - Ingress 스크랩으로 파드 하나의 값만 잡히던 HTTP 요청 메트릭을 파드별 OTLP push로 바꾸고 [**Error Budget·Burn Rate 대시보드**]({{< relref "/blog/infrastructure/from-observability-to-reliability-slo-error-budget" >}}) 구축
   - 운영 로그를 외부 AI 서비스로 보내지 않게 로컬 LLM이 에러 원인 위치를 찾고(GPU는 Karpenter로 필요할 때만), 조치는 승인해야 실행되게 구성
 - **[성과]**
-  - **장애 감지 시간을 수 시간에서 수 분으로 단축**
+  - **장애 감지(MTTD) 평균 41분→2분**, 자동 복구 포함 **복구(MTTR) 2시간 32분→28분**
   - 가용성 SLO(99.9%) 기준으로 Error Budget 추적
 - **기술**: `Grafana`, `Prometheus`, `Loki`, `Tempo`, `OpenTelemetry`, `vLLM`, `OpenCode`, `Karpenter`
 {{% /details %}}

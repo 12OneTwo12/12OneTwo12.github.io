@@ -111,7 +111,7 @@ Before that, at a peer-to-peer lending platform with KRW 2.5 trillion in cumulat
 {{% /details %}}
 
 - #### **Building the Monitoring System**
-  Alerts now catch outages we used to hear about only from customers, **cutting detection time from hours to minutes**
+  Alerts now catch outages we used to hear about only from customers, **cutting mean time to detect (MTTD) from 41 minutes to 2**
 {{% details title="**See Details**" %}}
 - **Period**: 2025.04 ~ Present | Solo · Proposed, built, and operated
 - **[Problem]**
@@ -124,7 +124,7 @@ Before that, at a peer-to-peer lending platform with KRW 2.5 trillion in cumulat
   - Switched HTTP request metrics, which captured only one pod's values through Ingress scraping, to per-pod OTLP push, and built [**error budget and burn rate dashboards**]({{< relref "/blog/infrastructure/from-observability-to-reliability-slo-error-budget" >}})
   - Set up an in-cluster local LLM that finds where errors originate without sending production logs to an external AI service (GPU nodes run only when needed via Karpenter), with remediation running only after approval
 - **[Results]**
-  - **Outage detection time cut from hours to minutes**
+  - **MTTD 41 → 2 minutes**, **MTTR 2 h 32 min → 28 minutes** (including automatic recoveries)
   - Error budget tracked against the availability SLO (99.9%)
 - **Tech**: `Grafana`, `Prometheus`, `Loki`, `Tempo`, `OpenTelemetry`, `vLLM`, `OpenCode`, `Karpenter`
 {{% /details %}}
