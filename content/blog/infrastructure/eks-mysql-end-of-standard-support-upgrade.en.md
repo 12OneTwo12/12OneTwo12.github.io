@@ -21,7 +21,7 @@ This time I'd like to talk about upgrading our EKS 1.33 cluster and RDS MySQL 8.
 
 So this post also starts where the work started for me: the AWS bill. I'll cover how I found the cause of the cost increase, what changes when the versions go up, and how I went about the work.
 
-Before I begin, I should mention that I'm not an infrastructure specialist; at my current company I handle both backend and infrastructure. Rather than presenting this as the right answer, I'd appreciate it if you read it as a record of running into a problem, exploring it, and making decisions that fit our situation.
+At my current company I handle both backend and infrastructure. Rather than presenting this as the right answer, I'd appreciate it if you read it as a record of running into a problem, exploring it, and making decisions that fit our situation.
 
 ## The August AWS Cost Increase
 

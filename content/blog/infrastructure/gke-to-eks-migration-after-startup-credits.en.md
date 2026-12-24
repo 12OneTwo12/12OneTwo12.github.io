@@ -22,7 +22,7 @@ This time I'd like to talk about moving our servers from GKE to AWS EKS between 
 
 The thing was, most of our AWS resources had only ever been managed through the console. So this post starts with how we brought those resources into Terraform code, and then covers how we stood up EKS next to them and moved our services over.
 
-Before I begin, I'm not an infrastructure specialist; at my current company I handle both backend and infrastructure. Rather than a post sharing the right answer, I'd appreciate it if you read this as a record of the order in which we made decisions in our situation.
+At my current company I handle both backend and infrastructure. Rather than a post sharing the right answer, I'd appreciate it if you read this as a record of the order in which we made decisions in our situation.
 
 ## When the Credits Were Running Out
 
