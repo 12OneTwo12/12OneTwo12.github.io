@@ -17,7 +17,7 @@ images:
 
 Previous: [[EKS Upgrade 1/2] EKS and MySQL After End of Standard Support: Stopping the Extended Support Charges]({{< relref "/blog/infrastructure/eks-mysql-end-of-standard-support-upgrade" >}})
 
-Hello, I'm Jeong Jeong-il, a backend developer working at a PropTech platform.
+Hello, I'm Jeong Jeong-il, and I handle both backend and infrastructure at a PropTech platform.
 
 This post continues from the previous one. It covers upgrading the EKS nodes I had deferred back then, and taking the cluster all the way to 1.37.
 

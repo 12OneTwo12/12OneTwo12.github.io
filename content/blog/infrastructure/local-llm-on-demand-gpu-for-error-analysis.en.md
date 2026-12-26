@@ -20,7 +20,7 @@ description: "How we rebuilt the production error analysis we had handed to an e
 
 Hello.
 
-I'm Jeong Jeong-il, a backend developer working at a PropTech platform.
+I'm Jeong Jeong-il, and I handle both backend and infrastructure at a PropTech platform.
 
 Today I'd like to share how we rebuilt the flow in which, whenever a production error occurs, AI reads the logs and code and writes down candidate causes, **this time without sending raw production logs outside our company's cluster**.
 

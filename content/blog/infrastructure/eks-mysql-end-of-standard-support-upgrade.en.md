@@ -15,13 +15,13 @@ images:
 
 ![EKS Upgrade 1/2 cover](https://www.dropbox.com/scl/fi/gqf0ppjb39xbnxkxl0ri0/eks-upgrade-cover-part1.png?rlkey=sq0q0xrm8w37nnqlwptylv5fk&raw=1)
 
-Hello, I'm Jeong Jeong-il, a backend developer working at a PropTech platform.
+Hello, I'm Jeong Jeong-il, and I handle both backend and infrastructure at a PropTech platform.
 
 This time I'd like to talk about upgrading our EKS 1.33 cluster and RDS MySQL 8.0 last September, after their AWS standard support periods had ended. It wasn't planned work. I hadn't kept track of the end-of-support dates, our August server bill came out much higher than expected, and I ended up preparing and doing the work in a hurry.
 
 So this post also starts where the work started for me: the AWS bill. I'll cover how I found the cause of the cost increase, what changes when the versions go up, and how I went about the work.
 
-At my current company I handle both backend and infrastructure. Rather than presenting this as the right answer, I'd appreciate it if you read it as a record of running into a problem, exploring it, and making decisions that fit our situation.
+Rather than presenting this as the right answer, I'd appreciate it if you read it as a record of running into a problem, exploring it, and making decisions that fit our situation.
 
 ## The August AWS Cost Increase
 

@@ -13,7 +13,7 @@ layout: hextra-home
 
 <div class="hx:mt-8 hx:mb-2">
 {{< hextra/hero-headline >}}
-  Hello!&nbsp;<br class="hx:sm:block hx:hidden" />I'm Jeongil Jeong, Backend Developer
+  Hello!&nbsp;<br class="hx:sm:block hx:hidden" />I'm Jeongil Jeong, DevOps & Backend Engineer
 {{< /hextra/hero-headline >}}
 </div>
 
@@ -76,7 +76,7 @@ layout: hextra-home
   >}}
   {{< hextra/feature-card
   title="About Me"
-  subtitle="Introducing my journey as a backend developer and tech stack"
+  subtitle="Introducing my journey as a DevOps and backend engineer and tech stack"
   icon="user"
   link="about"
   >}}

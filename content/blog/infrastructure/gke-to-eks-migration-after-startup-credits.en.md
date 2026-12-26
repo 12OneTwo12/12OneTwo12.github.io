@@ -16,13 +16,13 @@ description: "How we moved from GKE to EKS as our GCP credits were ending: first
 
 ![Cover: moving from GKE to EKS](/images/gke-to-eks/gke-to-eks-cover.png)
 
-Hello, I'm Jeong Jeong-il, a backend developer working at a PropTech platform.
+Hello, I'm Jeong Jeong-il, and I handle both backend and infrastructure at a PropTech platform.
 
 This time I'd like to talk about moving our servers from GKE to AWS EKS between March and April this year. The trigger was that the credits we had received through the GCP startup program were running out, and we chose AWS as the destination.
 
 The thing was, most of our AWS resources had only ever been managed through the console. So this post starts with how we brought those resources into Terraform code, and then covers how we stood up EKS next to them and moved our services over.
 
-At my current company I handle both backend and infrastructure. Rather than a post sharing the right answer, I'd appreciate it if you read this as a record of the order in which we made decisions in our situation.
+Rather than a post sharing the right answer, I'd appreciate it if you read this as a record of the order in which we made decisions in our situation.
 
 ## When the Credits Were Running Out
 

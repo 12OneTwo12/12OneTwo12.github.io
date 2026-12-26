@@ -11,7 +11,7 @@ tags:
 date: '2026-05-27'
 ---
 
-Hi, I'm Jeongil Jeong, a backend developer working at a proptech platform.
+Hi, I'm Jeongil Jeong, and I handle both backend and infrastructure at a proptech platform.
 
 This post is less about code or a specific technology, and more about a question that wouldn't leave my head for a while.
 

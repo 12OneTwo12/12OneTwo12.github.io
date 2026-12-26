@@ -12,7 +12,7 @@ layout: hextra-home
 
 <div class="hx:mt-8 hx:mb-2">
 {{< hextra/hero-headline >}}
-  안녕하세요!&nbsp;<br class="hx:sm:block hx:hidden" /> 백엔드 개발자 정정일입니다
+  안녕하세요!&nbsp;<br class="hx:sm:block hx:hidden" /> DevOps·백엔드 엔지니어 정정일입니다
 {{< /hextra/hero-headline >}}
 </div>
 
@@ -75,7 +75,7 @@ layout: hextra-home
   >}}
   {{< hextra/feature-card
   title="About Me"
-  subtitle="백엔드 개발자로서의 여정과 기술 스택을 소개합니다"
+  subtitle="DevOps·백엔드 엔지니어로서의 여정과 기술 스택을 소개합니다"
   icon="user"
   link="about"
   >}}
